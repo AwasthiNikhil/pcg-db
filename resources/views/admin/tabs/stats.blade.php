@@ -13,7 +13,6 @@
 </div>
 
 <script type="module">
-    import axios from 'axios';
 
     // Fetch and display real-time stats
     async function fetchStats() {

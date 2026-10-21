@@ -39,6 +39,20 @@ class PlayerController extends Controller
         return response()->json($players);
     }
 
+    public function show(User $player)
+    {
+        $player->load('scores', 'userItems.item');
+
+        return response()->json([
+            'id' => $player->id,
+            'username' => $player->username,
+            'email' => $player->email,
+            'total_score' => $player->scores->sum('score'),
+            'level' => $player->scores->max('level') ?? 0,
+            'items' => $player->userItems->pluck('item')->filter()->values(),
+        ]);
+    }
+
     public function toggleBanPlayer(User $player, $action)
     {
         // Check if the action is valid

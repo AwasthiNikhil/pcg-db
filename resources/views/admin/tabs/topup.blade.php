@@ -29,7 +29,6 @@
 </div>
 
 <script type="module">
-    import axios from 'axios';
     document.addEventListener('DOMContentLoaded', function () {
         const usernameInput = document.getElementById('username');
         const userSuggestions = document.getElementById('userSuggestions');
