@@ -20,7 +20,7 @@ class UserSettingSeeder extends Seeder
                 'music_volume' => 100,
                 'sfx_volume' => 100,
                 'keyboard_bindings' => json_encode(
-                    ['jump' => 87, 'shoot' => 32, 'move_left' => 65, 'move_right' => 68, 'place_wall' => 69, 'place_wall_below' => 83]
+                    ['jump' => 87, 'shoot' => 32, 'move_left' => 65, 'move_right' => 68, 'place_wall' => 69, 'place_wall_below' => 81, 'dash' => 16, 'dash_down' => 83]
                 ),
                 'created_at' => now(),
                 'updated_at' => now()
