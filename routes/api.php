@@ -7,6 +7,7 @@ use App\Http\Controllers\UserSettingController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\UserItemController;
 use App\Http\Controllers\Admin\PlayerController;
+use App\Http\Controllers\ShopController;
 use App\Http\Controllers\Admin\StatController;
 use App\Http\Controllers\Admin\TopupController;
 
@@ -61,6 +62,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('inventory', [UserItemController::class, 'addItem']);
     Route::post('inventory/remove', [UserItemController::class, 'removeItem']);
     Route::post('inventory/spend', [UserItemController::class, 'spend']);
+    Route::post('shop/buy', [ShopController::class, 'buy']);
+    Route::put('skin', [ShopController::class, 'equipSkin']);
+    Route::put('character', [ShopController::class, 'character']);
 });
 
 
