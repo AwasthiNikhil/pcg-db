@@ -15,6 +15,10 @@ It is one of three repos:
 
 ## Run it
 
+To run the whole game (all three repos), follow
+[Run the whole game locally](https://github.com/AwasthiNikhil/pcg#run-the-whole-game-locally)
+in the pcg README.
+
 You need PHP 8.3 or newer, Composer and Node.
 
 ```sh
