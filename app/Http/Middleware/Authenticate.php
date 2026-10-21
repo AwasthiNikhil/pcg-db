@@ -12,6 +12,8 @@ class Authenticate extends Middleware
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : route('login');
+        // API calls get a 401; pages go to the admin login (there is no
+        // 'login' route for players: they authenticate with API tokens).
+        return $request->expectsJson() || $request->is('api/*') ? null : route('admin.login');
     }
 }

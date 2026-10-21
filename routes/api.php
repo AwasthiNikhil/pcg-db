@@ -64,12 +64,18 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 
-/* Admin routes from here on */
-Route::get('/players', [PlayerController::class, 'getAllPlayers']);
-Route::post('/players/{player}/{action}', [PlayerController::class, 'toggleBanPlayer']);
+/* Admin routes. Called by the admin dashboard, which logs in with a
+   session (admin guard), so they run the web stack (session + CSRF) and
+   require an authenticated admin. Previously public: anyone could list
+   players, ban them or add coins. */
+Route::middleware(['web', 'auth:admin'])->group(function () {
+    Route::get('/players', [PlayerController::class, 'getAllPlayers']);
+    Route::get('/players/{player}', [PlayerController::class, 'show']);
+    Route::post('/players/{player}/{action}', [PlayerController::class, 'toggleBanPlayer']);
 
-Route::get('/admin/stats', [StatController::class, 'getStats']);
+    Route::get('/admin/stats', [StatController::class, 'getStats']);
 
-Route::get('/admin/users/search', [TopupController::class, 'searchUsers']);
-Route::post('/admin/topup', [TopupController::class, 'addCoins']);
+    Route::get('/admin/users/search', [TopupController::class, 'searchUsers']);
+    Route::post('/admin/topup', [TopupController::class, 'addCoins']);
+});
 
