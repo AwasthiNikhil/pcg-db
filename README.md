@@ -1,66 +1,73 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# pcg-db
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The backend for **Lucky You**, a procedurally generated 2D tile game. It
+handles player accounts, scores and the leaderboard, settings, the shop and
+inventory, plus an admin dashboard. It uses Laravel 13 with Sanctum.
 
-## About Laravel
+It is one of three repos:
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Repo | What it is |
+|---|---|
+| [pcg](https://github.com/AwasthiNikhil/pcg) | The game client (Phaser 3 + Vite) |
+| [PCG-for-game-levels-generation](https://github.com/AwasthiNikhil/PCG-for-game-levels-generation) | Level generators and the Flask API |
+| **pcg-db** (this one) | Accounts, scores, shop and the admin dashboard |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Run it
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+You need PHP 8.3 or newer, Composer and Node.
 
-## Learning Laravel
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+npm ci && npm run build          # admin dashboard assets
+php artisan serve --port 8091
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+The game client expects the API at `http://127.0.0.1:8091/api`. The example
+`.env` uses SQLite. For MySQL, change the `DB_*` settings.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### Seeded accounts
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+These are for local use only:
 
-## Laravel Sponsors
+| Account | Login |
+|---|---|
+| Admin dashboard (`/admin/login`) | `admin@example.com` / `secret123` |
+| Players | `player1` / `password`, `player2` / `password` |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## API
 
-### Premium Partners
+Players authenticate with a Sanctum bearer token returned by `register` or
+`login`. Send it on every other call as `Authorization: Bearer <token>`.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+| Method and path | What it does |
+|---|---|
+| `POST /api/register`, `POST /api/login` | Creates an account or logs in; returns `{ user, token }` |
+| `GET /api/user`, `POST /api/logout`, `POST /api/change-password` | The current account |
+| `POST /api/addCoin`, `POST /api/subCoin` | Adjusts the player's coins |
+| `GET /api/scores`, `POST /api/scores` | The player's score history, or submits a score |
+| `GET /api/leaderboard` | Top scores |
+| `GET /api/settings`, `PUT /api/settings` | Volumes and key bindings |
+| `GET /api/items`, `GET /api/items/{id}` | The shop catalogue |
+| `GET /api/inventory`, `POST /api/inventory`, `POST /api/inventory/remove`, `POST /api/inventory/spend` | The player's items |
 
-## Contributing
+## Admin dashboard
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Log in at `/admin/login`. The dashboard has three tabs:
 
-## Code of Conduct
+- **Stats:** total players and how many are online
+- **Players:** search players, view details, and ban or unban
+- **Top-up:** add coins to a player
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The dashboard calls `/api/players`, `/api/players/{id}` and `/api/admin/*`.
+Those routes need the admin's web session, and the CSRF token on writes.
+Player tokens can't reach them.
 
-## Security Vulnerabilities
+## Tests
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```sh
+php artisan test
+```
