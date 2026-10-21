@@ -32,12 +32,14 @@ class UserSettingController extends Controller
                 'keyboard_bindings' => 'array',
             ]);
 
-            UserSetting::where('id', $user->id)->update([
-                'master_volume' => $request->master_volume ?? $request->master_volume,
-                'music_volume' => $request->music_volume ?? $request->music_volume,
-                'sfx_volume' => $request->sfx_volume ?? $request->sfx_volume,
-                'keyboard_bindings' => $request->keyboard_bindings,
-            ]);
+            // The user's own settings row (by user_id, not the row id), and
+            // only the fields actually sent: the client no longer sends
+            // master_volume, so keep the stored value instead of nulling it.
+            $settings = UserSetting::where('user_id', $user->id)->firstOrFail();
+            $settings->fill(array_filter(
+                $request->only(['master_volume', 'music_volume', 'sfx_volume', 'keyboard_bindings']),
+                fn ($value) => $value !== null,
+            ))->save();
 
             return response()->json([
                 'message' => 'Settings updated successfully.',
