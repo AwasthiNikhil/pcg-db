@@ -35,7 +35,7 @@ class AuthController extends Controller
             'music_volume' => 60,
             'sfx_volume' => 70,
             'keyboard_bindings' => json_encode(
-                ['jump' => 87, 'shoot' => 32, 'move_left' => 65, 'move_right' => 68, 'place_wall' => 69, 'place_wall_below' => 83]
+                ['jump' => 87, 'shoot' => 32, 'move_left' => 65, 'move_right' => 68, 'place_wall' => 69, 'place_wall_below' => 81, 'dash' => 16, 'dash_down' => 83]
             )
 
         ]);
@@ -104,8 +104,9 @@ class AuthController extends Controller
     // add coin to player
     public function addCoin(Request $request)
     {
+        // One level's payout at most: coins collected × 10 (levels have 3 + level coins).
         $request->validate([
-            'coins' => 'required|integer',
+            'coins' => 'required|integer|min:1|max:2000',
         ]);
 
         $user = $request->user();
@@ -118,10 +119,13 @@ class AuthController extends Controller
     public function subCoin(Request $request)
     {
         $request->validate([
-            'coins' => 'required|integer',
-        ]); 
+            'coins' => 'required|integer|min:1',
+        ]);
 
         $user = $request->user();
+        if ($user->coins < $request->coins) {
+            return response()->json(['message' => 'Not enough coins.'], 422);
+        }
         $user->coins -= $request->coins;
         $user->save();
 

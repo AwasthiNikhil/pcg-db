@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\User;
+use App\Support\Scoring;
 use App\Models\Score;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,15 +13,22 @@ class ScoreController extends Controller
     // Submit new score
     public function store(Request $request)
     {
-        $request->validate([
-            'level' => 'required|integer|min:1',
+        $user = $request->user();
+        $next = (int) Score::where('user_id', $user->id)->max('level') + 1;
+
+        $data = $request->validate([
+            // a level can be submitted once it's been reached: replays, or the next new one
+            'level' => "required|integer|min:1|max:$next",
             'score' => 'required|integer|min:0',
         ]);
+        if ($data['score'] > Scoring::max($data['level'])) {
+            return response()->json(['message' => 'That score isn’t possible for this level.'], 422);
+        }
 
         $score = Score::create([
-            'user_id' => Auth::id(),
-            'level' => $request->level,
-            'score' => $request->score,
+            'user_id' => $user->id,
+            'level' => $data['level'],
+            'score' => $data['score'],
         ]);
 
         return response()->json([
@@ -28,7 +37,6 @@ class ScoreController extends Controller
         ], 201);
     }
 
-    // Get scores for authenticated user
     public function index()
     {
         $scores = Score::where('user_id', Auth::id())->orderBy('created_at', 'desc')->get();
@@ -37,21 +45,25 @@ class ScoreController extends Controller
     }
 
     // Get leaderboard with sum of scores for each player
+    // Ranked by the sum of each player's best score per level, so replaying a
+    // level can improve it but never adds a second copy.
     public function leaderboard()
     {
-        // Fetch all scores and group by user_id, then sum the scores for each player
-        $topScores = Score::with('user')
+        $best = Score::selectRaw('user_id, level, MAX(score) as best')
+            ->groupBy('user_id', 'level')
             ->get()
-            ->groupBy('user_id')
-            ->map(function ($scores) {
-                return [
-                    'user' => $scores->first()->user, // Get the first user details (same for all scores of a user)
-                    'total_score' => $scores->sum('score') // Sum the scores for this user
-                ];
-            })
-            ->sortByDesc('total_score') // Sort by total score in descending order
-            ->values(); // Re-index array to reset keys
+            ->groupBy('user_id');
 
-        return response()->json($topScores);
+        $users = User::whereIn('id', $best->keys())
+            ->get(['id', 'username', 'avatar', 'country', 'coins'])
+            ->keyBy('id');
+
+        $rows = $best->map(fn ($levels, $userId) => [
+            'user' => $users[$userId] ?? null,
+            'total_score' => (int) $levels->sum('best'),
+            'highest_level' => (int) $levels->max('level'),
+        ])->filter(fn ($row) => $row['user'])->sortByDesc('total_score')->values();
+
+        return response()->json($rows);
     }
 }
